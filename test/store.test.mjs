@@ -72,6 +72,14 @@ ok('guardar un parche no pisa el resto', parche.ocultar === true && parche.agrup
 await store.writeJSON(store.SETTINGS_FILE, { schema: store.SCHEMA, ocultar: true });
 const completado = await store.loadSettings();
 ok('las claves nuevas se completan solas', 'agrupar' in completado && 'copiarAlClic' in completado && completado.ocultar === true);
+// Dos guardados simultáneos con claves distintas no pueden pisarse entre sí.
+await store.writeJSON(store.SETTINGS_FILE, { ...store.DEFAULT_SETTINGS, agrupar: true, ocultar: false });
+await Promise.all([
+  store.saveSettings({ agrupar: false }),
+  store.saveSettings({ ocultar: true }),
+]);
+const ambos = await store.loadSettings();
+ok('dos saveSettings en paralelo conservan las dos claves', ambos.agrupar === false && ambos.ocultar === true, JSON.stringify(ambos));
 
 console.log('\n5. Colección');
 const col = store.collection('items');

@@ -97,15 +97,19 @@ async function readJSON(file, fallback = null) {
 const writeQueues = new Map();
 let tmpCounter = 0;
 
-function writeJSON(file, data) {
+function enqueue(file, fn) {
   const prev = writeQueues.get(file) || Promise.resolve();
-  const next = prev.catch(() => {}).then(() => writeJSONNow(file, data));
+  const next = prev.catch(() => {}).then(fn);
   writeQueues.set(file, next);
   // Limpiar la cola cuando se vacía, para no acumular una entrada por archivo.
   next.catch(() => {}).finally(() => {
     if (writeQueues.get(file) === next) writeQueues.delete(file);
   });
   return next;
+}
+
+function writeJSON(file, data) {
+  return enqueue(file, () => writeJSONNow(file, data));
 }
 
 async function writeJSONNow(file, data) {
@@ -182,11 +186,18 @@ async function loadSettings() {
   return withDefaults(migrate(raw));
 }
 
-/** Guarda un parche: solo las claves que mandás, el resto queda como estaba. */
-async function saveSettings(patch) {
-  const merged = withDefaults({ ...(await loadSettings()), ...patch });
-  await writeJSON(SETTINGS_FILE, merged);
-  return merged;
+/** Guarda un parche: solo las claves que mandás, el resto queda como estaba.
+ *  El ciclo leer→combinar→escribir entero va encolado: si dos guardados corren
+ *  a la vez (p. ej. dos switches rápido), el segundo lee lo que ya escribió el primero. */
+function saveSettings(patch) {
+  return enqueue(SETTINGS_FILE, async () => {
+    await ensureDirs();
+    const raw = await readJSON(SETTINGS_FILE, null);
+    const current = raw ? withDefaults(migrate(raw)) : DEFAULT_SETTINGS;
+    const merged = withDefaults({ ...current, ...patch });
+    await writeJSONNow(SETTINGS_FILE, merged);
+    return merged;
+  });
 }
 
 /* ── Documento suelto ────────────────────────────────────────────────────────
