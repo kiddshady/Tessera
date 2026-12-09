@@ -344,7 +344,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   font-weight: var(--ox-w-medium);
   white-space: nowrap;
   cursor: default;
-  transition: color var(--ox-t-2) var(--ox-ease-soft);
+  transition: color var(--ox-t-2) var(--ox-ease-soft), box-shadow var(--ox-t-1) var(--ox-ease-soft);
 }
 /* El anillo va hacia adentro, con las esquinas de la cápsula: el de base.css
    sale 3.5px por fuera y acá hay 2px de carril, así que se pisaba con el

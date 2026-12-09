@@ -292,6 +292,8 @@
   color: var(--ox-text-2);
   box-shadow: inset 0 -1px 0 var(--ox-line);
   user-select: text;
+  /* Hover y selección pintan el fondo en las celdas, no en el tr. */
+  transition: background-color var(--ox-t-1) var(--ox-ease-soft);
 }
 /* Una fila con tabindex (se abre con Enter) lleva el anillo hacia adentro: la
    fila va de borde a borde de su tabla, y la tabla muchas veces de borde a
@@ -358,7 +360,7 @@
   font-size: var(--ox-fs-12);
   font-weight: var(--ox-w-medium);
   cursor: default;
-  transition: color var(--ox-t-2) var(--ox-ease-soft);
+  transition: color var(--ox-t-2) var(--ox-ease-soft), box-shadow var(--ox-t-1) var(--ox-ease-soft);
 }
 .ox-tab:hover { color: var(--ox-text-2); }
 .ox-tab.is-active { color: var(--ox-text); }
