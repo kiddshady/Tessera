@@ -167,7 +167,9 @@ export function parseMigration(input) {
     if (f.field === 4 && f.wire === 0) batch.index = f.value;
     if (f.field !== 1 || f.wire !== 2) continue;
 
-    const p = {};
+    // En proto3 los valores 0 de un enum se omiten del binario: sin campo 4, 5
+    // o 6 valen 0 (SHA1 / 6 dígitos / TOTP).
+    const p = { algorithm: 0, digits: 0, type: 0 };
     for (const q of readMessage(f.value)) {
       if (q.field === 1 && q.wire === 2) p.secret = q.value;
       else if (q.field === 2 && q.wire === 2) p.name = text(q.value);
@@ -178,7 +180,10 @@ export function parseMigration(input) {
     }
     const label = [p.issuer, p.name].filter(Boolean).join(' · ') || '(sin nombre)';
     if (p.type === 1) { skipped.push(`${label}: es HOTP (por contador), Tessera solo maneja TOTP`); continue; }
-    if (!(p.algorithm in GA_ALGORITHM)) { skipped.push(`${label}: algoritmo no soportado (MD5)`); continue; }
+    if (!(p.algorithm in GA_ALGORITHM)) {
+      skipped.push(`${label}: algoritmo no soportado${p.algorithm === 4 ? ' (MD5)' : ` (${p.algorithm})`}`);
+      continue;
+    }
     if (!p.secret?.length) { skipped.push(`${label}: viene sin clave`); continue; }
 
     // El nombre puede venir como "Emisor:cuenta"; el campo issuer manda si está.

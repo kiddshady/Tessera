@@ -112,6 +112,26 @@ const hotpParams = '0a0a' + '48656c6c6f21deadbeef' + '1204' + str('hotp') + '200
 const two = hex('0a' + (params.length / 2).toString(16).padStart(2, '0') + params + '0a' + (hotpParams.length / 2).toString(16).padStart(2, '0') + hotpParams + '1802' + '2001');
 const m2 = parseMigration(`otpauth-migration://offline?data=${encodeURIComponent(btoa(String.fromCharCode(...two)))}`);
 ok('lote 2 de 2 con una HOTP: entra la TOTP y la otra se explica', m2.accounts.length === 1 && m2.skipped.length === 1 && /HOTP/.test(m2.skipped[0]) && m2.batch.index === 1 && m2.batch.size === 2, JSON.stringify(m2.skipped));
+// Proto3 omite los enums en 0: sin campo 4 (algorithm), 5 (digits) ni 6 (type)
+// equivale a SHA1 / 6 dígitos / TOTP.
+const minParams = '0a0a' + '48656c6c6f21deadbeef' + '1205' + str('alice') + '1a07' + str('Example');
+const minPayload = hex('0a' + (minParams.length / 2).toString(16).padStart(2, '0') + minParams + '1001');
+const mMin = parseMigration(`otpauth-migration://offline?data=${encodeURIComponent(btoa(String.fromCharCode(...minPayload)))}`);
+ok('sin campo algorithm (ni digits/type) aplica defaults proto3 (SHA1, 6, TOTP)',
+  mMin.accounts.length === 1 && mMin.skipped.length === 0
+  && mMin.accounts[0].algorithm === 'SHA1' && mMin.accounts[0].digits === 6 && mMin.accounts[0].period === 30,
+  JSON.stringify(mMin));
+// MD5 (algorithm=4) dice "(MD5)", otro algoritmo desconocido no miente diciendo MD5.
+const md5Params = minParams + '2004';
+const raroParams = minParams + '2009';
+const badAlgo = hex(
+  '0a' + (md5Params.length / 2).toString(16).padStart(2, '0') + md5Params
+  + '0a' + (raroParams.length / 2).toString(16).padStart(2, '0') + raroParams,
+);
+const mBad = parseMigration(`otpauth-migration://offline?data=${encodeURIComponent(btoa(String.fromCharCode(...badAlgo)))}`);
+ok('algoritmo 4 dice (MD5) y otro desconocido no',
+  mBad.skipped.length === 2 && /\(MD5\)/.test(mBad.skipped[0]) && !/MD5/.test(mBad.skipped[1]),
+  JSON.stringify(mBad.skipped));
 ok('parseOtpauth sigue rechazándolo con mensaje claro', rejects(mig, /migración/));
 ok('datos rotos → error legible', (() => { try { parseMigration('otpauth-migration://offline?data=%%%'); return false; } catch (e) { return /decodificar|malformada|datos/.test(e.message); } })());
 
