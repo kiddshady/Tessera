@@ -89,12 +89,13 @@ async function save(acc) {
   let sealed;
   if (typeof acc.secret === 'string' && acc.secret) {
     sealed = seal(acc.secret.toUpperCase().replace(/[\s\-=]/g, ''));
-  } else if (typeof acc.secretEnc === 'string' && acc.secretEnc) {
-    sealed = { secretEnc: acc.secretEnc };
   } else {
+    /* Lo que está en disco manda. El `secretEnc` que trae el renderer solo
+       sirve para restaurar una cuenta dañada que ya no tiene archivo. */
     const prev = await col.get(meta.id);
-    if (!prev) throw new Error('La cuenta no tiene clave.');
-    sealed = { secret: prev.secret, secretEnc: prev.secretEnc };
+    if (prev) sealed = { secret: prev.secret, secretEnc: prev.secretEnc };
+    else if (typeof acc.secretEnc === 'string' && acc.secretEnc) sealed = { secretEnc: acc.secretEnc };
+    else throw new Error('La cuenta no tiene clave.');
   }
   const item = { ...meta, ...sealed };
   // Sin claves `undefined` en el JSON: el archivo se lee a mano.
