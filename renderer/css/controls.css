@@ -109,7 +109,7 @@
   color: var(--ox-text-3);
   letter-spacing: .01em;
 }
-.ox-field__hint { font-size: var(--ox-fs-11); color: var(--ox-text-4); }
+.ox-field__hint { font-size: var(--ox-fs-11); color: var(--ox-text-4); transition: color var(--ox-t-2) var(--ox-ease-soft); }
 .ox-field__hint--error { color: var(--ox-danger); }
 
 .ox-input,
@@ -191,7 +191,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   background: transparent;
   color: var(--ox-text-4);
   cursor: pointer;
-  transition: var(--tr-color);
+  transition: var(--tr-color), opacity var(--ox-t-2) var(--ox-ease-soft);
 }
 
 .ox-stepper__btn:hover:not(:disabled) { color: var(--ox-text); background: var(--ox-s3); }

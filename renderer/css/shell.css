@@ -385,4 +385,4 @@
 }
 .ox-statusbar__item:hover { color: var(--ox-text-2); }
 .ox-statusbar__item .ox-icon { width: 12px; height: 12px; }
-.ox-statusbar__value { color: var(--ox-text-2); font-variant-numeric: tabular-nums; }
+.ox-statusbar__value { color: var(--ox-text-2); font-variant-numeric: tabular-nums; transition: color var(--ox-t-1) var(--ox-ease-soft); }
