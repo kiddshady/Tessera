@@ -45,11 +45,21 @@ function publicShape(item) {
   return { ...rest, secret, sealed: !!secretEnc, broken: secret === null };
 }
 
+// Archivos apartados como `.corrupto-<ts>` al listar, para avisarle a la UI.
+let apartados = [];
+
 async function list() {
-  const items = await col.list();
+  const items = await col.list({ onCorrupt: (nombre) => apartados.push(nombre) });
   return items
     .sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0))
     .map(publicShape);
+}
+
+/** Devuelve y vacía los nombres de archivos apartados por corruptos al listar. */
+function takeCorrupt() {
+  const out = apartados;
+  apartados = [];
+  return out;
 }
 
 function cleanMeta(acc) {
@@ -88,4 +98,4 @@ async function save(acc) {
 const remove = (id) => col.remove(store.assertId(id));
 const nextId = () => col.nextId('a');
 
-module.exports = { available, list, save, remove, nextId, dir: col.dir };
+module.exports = { available, list, takeCorrupt, save, remove, nextId, dir: col.dir };

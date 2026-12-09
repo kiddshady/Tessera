@@ -80,6 +80,17 @@ await Promise.all([
 ]);
 const ambos = await store.loadSettings();
 ok('dos saveSettings en paralelo conservan las dos claves', ambos.agrupar === false && ambos.ocultar === true, JSON.stringify(ambos));
+// Un settings.json que no es un objeto plano se aparta y se reemplaza por defaults.
+for (const raro of ['"hola"', '[]', '3']) {
+  for (const f of fs.readdirSync(DIR)) {
+    if (f.startsWith('settings.json.corrupto-')) fs.unlinkSync(path.join(DIR, f));
+  }
+  fs.writeFileSync(store.SETTINGS_FILE, raro);
+  const rec = await store.loadSettings();
+  const apartado = fs.readdirSync(DIR).some((f) => f.startsWith('settings.json.corrupto-'));
+  const limpio = JSON.stringify(rec) === JSON.stringify(store.DEFAULT_SETTINGS);
+  ok(`settings.json = ${raro} se aparta y vuelve a defaults`, apartado && limpio, JSON.stringify(rec));
+}
 
 console.log('\n5. Colección');
 const col = store.collection('items');
@@ -96,6 +107,13 @@ ok('se pueden releer', (await col.get('n-0002'))?.name === 'dos');
 ok('el id siguiente sigue la cuenta', (await col.nextId('n')) === 'n-0004');
 await col.remove('n-0002');
 ok('borrar saca de la lista', (await col.list()).length === 2);
+// Un ítem corrupto en la colección se aparta y se informa por onCorrupt.
+fs.writeFileSync(path.join(col.dir, 'n-0099.json'), '{ roto');
+const apartados = [];
+await col.list({ onCorrupt: (nombre) => apartados.push(nombre) });
+ok('col.list avisa qué archivo corrupto se apartó',
+  apartados.length === 1 && apartados[0].startsWith('n-0099.json.corrupto-') && fs.existsSync(path.join(col.dir, apartados[0])),
+  JSON.stringify(apartados));
 
 console.log('\n6. Un id no puede escapar de la carpeta de datos');
 for (const malo of ['../fuera', 'a/b', '..\\..\\x', '', 'con espacio', '.oculto']) {

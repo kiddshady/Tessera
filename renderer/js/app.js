@@ -56,6 +56,20 @@ async function loadAll() {
   S.accounts = accounts;
   sortAccounts();
   await Promise.all(S.accounts.map(computeCode));
+
+  // Si algún archivo de cuenta estaba corrupto y se apartó al disco, la persona
+  // tiene que enterarse en vez de ver desaparecer la cuenta en silencio.
+  const corrupt = await api.accounts.corrupt();
+  if (corrupt.length) {
+    Toast.show({
+      title: corrupt.length === 1 ? 'Una cuenta estaba dañada' : `${corrupt.length} cuentas estaban dañadas`,
+      text: corrupt.length === 1
+        ? `Se apartó ${corrupt[0]} en la carpeta de datos. Podés recuperarla con el respaldo.`
+        : `Se apartaron ${corrupt.join(', ')} en la carpeta de datos. Podés recuperarlas con el respaldo.`,
+      tone: 'error',
+      duration: 0,
+    });
+  }
 }
 
 async function computeCode(acc, now = Date.now()) {

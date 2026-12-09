@@ -54,6 +54,7 @@ function register({ getWin = () => null } = {}) {
 
   /* ── Cuentas: la bóveda cifra y descifra; el renderer ve la clave en claro ── */
   handle('accounts:list', () => vault.list());
+  handle('accounts:corrupt', () => vault.takeCorrupt());
   handle('accounts:save', (acc) => vault.save(acc));
   handle('accounts:remove', (id) => vault.remove(id).then(() => true));
   handle('accounts:next-id', () => vault.nextId());

@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld('onyx', {
   /** Las cuentas TOTP. La clave viaja en claro por el IPC local; en disco va cifrada. */
   accounts: {
     list: () => call('accounts:list'),
+    corrupt: () => call('accounts:corrupt'),
     save: (acc) => call('accounts:save', acc),
     remove: (id) => call('accounts:remove', id),
     nextId: () => call('accounts:next-id'),

@@ -74,7 +74,15 @@ async function ensureDirs(...extra) {
   for (const d of extra) await fsp.mkdir(path.join(ROOT, d), { recursive: true });
 }
 
-async function readJSON(file, fallback = null) {
+async function quarantine(file) {
+  const dead = `${file}.corrupto-${Date.now()}`;
+  await fsp.rename(file, dead).catch(() => {});
+  const name = path.basename(dead);
+  console.error(`[store] ${path.basename(file)} ilegible → ${name}`);
+  return name;
+}
+
+async function readJSON(file, fallback = null, onCorrupt = null) {
   try {
     return JSON.parse(await fsp.readFile(file, 'utf8'));
   } catch (err) {
@@ -82,9 +90,8 @@ async function readJSON(file, fallback = null) {
     // Un JSON corrupto no puede hacer desaparecer los datos en silencio: se
     // aparta con marca de tiempo (queda para recuperar a mano) y se sigue.
     if (err instanceof SyntaxError) {
-      const dead = `${file}.corrupto-${Date.now()}`;
-      await fsp.rename(file, dead).catch(() => {});
-      console.error(`[store] ${path.basename(file)} ilegible → ${path.basename(dead)}`);
+      const dead = await quarantine(file);
+      onCorrupt?.(dead);
       return fallback;
     }
     throw err;
@@ -176,9 +183,24 @@ function withDefaults(cfg) {
   return { ...DEFAULT_SETTINGS, ...cfg, schema: SCHEMA };
 }
 
-async function loadSettings() {
+const MISSING = Symbol('missing');
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** Lee settings.json; si no es un objeto plano ("hola", [], 3, null) lo aparta
+ *  igual que un JSON corrupto para no contaminar la configuración al combinar. */
+async function readSettingsRaw() {
   await ensureDirs();
-  const raw = await readJSON(SETTINGS_FILE, null);
+  const raw = await readJSON(SETTINGS_FILE, MISSING);
+  if (raw === MISSING) return null;
+  if (!isObject(raw)) {
+    await quarantine(SETTINGS_FILE);
+    return null;
+  }
+  return raw;
+}
+
+async function loadSettings() {
+  const raw = await readSettingsRaw();
   if (!raw) {
     await writeJSON(SETTINGS_FILE, DEFAULT_SETTINGS);
     return structuredClone(DEFAULT_SETTINGS);
@@ -191,8 +213,7 @@ async function loadSettings() {
  *  a la vez (p. ej. dos switches rápido), el segundo lee lo que ya escribió el primero. */
 function saveSettings(patch) {
   return enqueue(SETTINGS_FILE, async () => {
-    await ensureDirs();
-    const raw = await readJSON(SETTINGS_FILE, null);
+    const raw = await readSettingsRaw();
     const current = raw ? withDefaults(migrate(raw)) : DEFAULT_SETTINGS;
     const merged = withDefaults({ ...current, ...patch });
     await writeJSONNow(SETTINGS_FILE, merged);
@@ -224,12 +245,12 @@ function collection(name) {
   return {
     dir,
 
-    async list() {
+    async list({ onCorrupt } = {}) {
       await fsp.mkdir(dir, { recursive: true });
       const files = (await fsp.readdir(dir)).filter((f) => f.endsWith('.json'));
       const out = [];
       for (const f of files) {
-        const item = await readJSON(path.join(dir, f), null);
+        const item = await readJSON(path.join(dir, f), null, onCorrupt);
         if (item?.id) out.push(item);
       }
       return out;
