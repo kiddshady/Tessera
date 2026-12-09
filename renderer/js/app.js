@@ -933,7 +933,7 @@ function wireShell() {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const row = e.target.closest?.('.ts-acc[data-id]');
-    if (!row || e.target !== row) return;
+    if (!row || e.target !== row || !row.classList.contains('is-copiable')) return;
     e.preventDefault();
     copyCode(row.dataset.id);
   });
