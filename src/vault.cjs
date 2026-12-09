@@ -38,11 +38,16 @@ function open(item) {
   return typeof item.secret === 'string' ? item.secret : null;
 }
 
-/** La forma que ve el renderer: la clave en claro y dos banderas de estado. */
+/** La forma que ve el renderer: la clave en claro y dos banderas de estado.
+ *  Si no se pudo descifrar (`broken`), conserva su `secretEnc` original para
+ *  poder restaurarla idéntica al deshacer un borrado. */
 function publicShape(item) {
   const secret = open(item);
   const { secretEnc, ...rest } = item;
-  return { ...rest, secret, sealed: !!secretEnc, broken: secret === null };
+  const broken = secret === null;
+  return broken && secretEnc
+    ? { ...rest, secret, secretEnc, sealed: true, broken: true }
+    : { ...rest, secret, sealed: !!secretEnc, broken };
 }
 
 // Archivos apartados como `.corrupto-<ts>` al listar, para avisarle a la UI.
@@ -77,12 +82,15 @@ function cleanMeta(acc) {
   };
 }
 
-/** Guarda una cuenta. Si viene sin `secret`, conserva la clave que ya tenía en disco. */
+/** Guarda una cuenta. Si viene sin `secret`, conserva la clave que ya tenía en disco
+ *  (o su `secretEnc` original cuando se restaura una cuenta dañada). */
 async function save(acc) {
   const meta = cleanMeta(acc);
   let sealed;
   if (typeof acc.secret === 'string' && acc.secret) {
     sealed = seal(acc.secret.toUpperCase().replace(/[\s\-=]/g, ''));
+  } else if (typeof acc.secretEnc === 'string' && acc.secretEnc) {
+    sealed = { secretEnc: acc.secretEnc };
   } else {
     const prev = await col.get(meta.id);
     if (!prev) throw new Error('La cuenta no tiene clave.');

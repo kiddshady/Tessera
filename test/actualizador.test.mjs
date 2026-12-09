@@ -126,5 +126,14 @@ falso.falla = new Error('ESOCKETTIMEDOUT');
 await upd.descargar();
 ok('la descarga fallida: descargando → error, una sola vez', fases() === 'descargando → error', fases());
 
+// Si ya hay una versión descargada y lista, buscar() no puede pisar esa fase.
+falso.falla = null;
+await upd.buscar({ manual: true });
+await upd.descargar();
+ok('descarga exitosa deja fase en listo', upd.leer().fase === 'listo');
+enviados.length = 0;
+await upd.buscar({ manual: true });
+ok('buscar() en fase listo no hace nada', upd.leer().fase === 'listo' && enviados.length === 0, `${upd.leer().fase} · ${fases()}`);
+
 console.log(`\n═══ ${pass} ok · ${fail} fallas ═══\n`);
 process.exit(fail ? 1 : 0);

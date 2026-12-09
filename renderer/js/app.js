@@ -43,7 +43,6 @@ const S = {
   settings: {},
   accounts: [],
   codes: new Map(),   // id → { code, counter, msLeft, period } | { error } | null (sin clave)
-  trash: null,        // la última cuenta borrada, por si hay que deshacer
 };
 
 const byId = (id) => S.accounts.find((a) => a.id === id) || null;
@@ -541,7 +540,6 @@ async function deleteAccount(id) {
 
   S.accounts = S.accounts.filter((a) => a.id !== id);
   S.codes.delete(id);
-  S.trash = { acc, index };
   updateChrome();
 
   // La fila se va animada; si era la última, la vista pasa al estado vacío.
@@ -555,24 +553,40 @@ async function deleteAccount(id) {
   }
 
   const removed = await attempt(() => api.accounts.remove(id), { errorTitle: 'No se pudo borrar' });
-  if (removed === null) { await restoreTrash(); return; }
+  if (removed === null) {
+    // El archivo sigue en disco: solo se devuelve la cuenta a la memoria.
+    S.accounts.splice(Math.min(index, S.accounts.length), 0, acc);
+    sortAccounts();
+    await computeCode(acc);
+    updateChrome();
+    Router.refresh();
+    return;
+  }
 
+  // Cada toast captura SU cuenta: borrar varias seguidas no pisa el "Deshacer" anterior.
+  let restored = false;
   Toast.show({
     title: 'Cuenta eliminada',
     text: acc.issuer || acc.account,
     icon: 'trash',
     duration: 6500,
-    action: { label: 'Deshacer', run: restoreTrash },
+    action: {
+      label: 'Deshacer',
+      run: () => {
+        if (restored) return;
+        restored = true;
+        restoreAccount(acc, index);
+      },
+    },
   });
 }
 
-async function restoreTrash() {
-  const t = S.trash;
-  if (!t) return;
-  S.trash = null;
+async function restoreAccount(acc, index) {
   const ok = await attempt(async () => {
-    const saved = await api.accounts.save({ ...t.acc, secret: t.acc.secret || undefined });
-    S.accounts.splice(Math.min(t.index, S.accounts.length), 0, saved);
+    const saved = await api.accounts.save({ ...acc, secret: acc.secret || undefined });
+    S.accounts = S.accounts.filter((a) => a.id !== saved.id);
+    S.accounts.splice(Math.min(index, S.accounts.length), 0, saved);
+    sortAccounts();
     await computeCode(saved);
     return saved;
   }, { errorTitle: 'No se pudo restaurar' });

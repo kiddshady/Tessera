@@ -162,8 +162,9 @@ function fallo(err) {
 
 async function buscar({ manual = false } = {}) {
   if (!autoUpdater || estado.fase === 'sin-soporte') return estado;
-  // Una búsqueda ya en curso, o una descarga andando, no se pisan.
-  if (estado.fase === 'buscando' || estado.fase === 'descargando') return estado;
+  // Una búsqueda ya en curso, una descarga andando o una versión ya lista para
+  // instalar no se pisan.
+  if (estado.fase === 'buscando' || estado.fase === 'descargando' || estado.fase === 'listo') return estado;
 
   /* `manual` se anota sin avisar. Avisarlo acá mandaba el desenlace de la
      búsqueda ANTERIOR con el `manual` nuevo puesto —un "al día" viejo, un error
