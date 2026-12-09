@@ -114,6 +114,15 @@ await col.list({ onCorrupt: (nombre) => apartados.push(nombre) });
 ok('col.list avisa qué archivo corrupto se apartó',
   apartados.length === 1 && apartados[0].startsWith('n-0099.json.corrupto-') && fs.existsSync(path.join(col.dir, apartados[0])),
   JSON.stringify(apartados));
+// JSON válido que no es un ítem: también se aparta y se avisa, no se ignora.
+fs.writeFileSync(path.join(col.dir, 'n-0098.json'), '{}');
+fs.writeFileSync(path.join(col.dir, 'n-0097.json'), '"hola"');
+const sinId = [];
+const quedan = await col.list({ onCorrupt: (nombre) => sinId.push(nombre) });
+ok('col.list aparta el JSON válido sin id',
+  sinId.length === 2 && sinId.every((n) => n.includes('.json.corrupto-') && fs.existsSync(path.join(col.dir, n)))
+    && quedan.length === 2,
+  JSON.stringify({ sinId, quedan: quedan.map((i) => i.id) }));
 
 console.log('\n6. Un id no puede escapar de la carpeta de datos');
 for (const malo of ['../fuera', 'a/b', '..\\..\\x', '', 'con espacio', '.oculto']) {

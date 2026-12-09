@@ -250,8 +250,12 @@ function collection(name) {
       const files = (await fsp.readdir(dir)).filter((f) => f.endsWith('.json'));
       const out = [];
       for (const f of files) {
-        const item = await readJSON(path.join(dir, f), null, onCorrupt);
-        if (item?.id) out.push(item);
+        const file = path.join(dir, f);
+        const item = await readJSON(file, null, onCorrupt);
+        if (item?.id) { out.push(item); continue; }
+        /* JSON válido pero que no es un ítem ({}, "hola", un id vacío): tampoco
+           puede desaparecer en silencio. Se aparta y se avisa igual que uno roto. */
+        if (item !== null) onCorrupt?.(await quarantine(file));
       }
       return out;
     },
