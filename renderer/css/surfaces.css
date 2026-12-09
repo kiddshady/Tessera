@@ -264,7 +264,10 @@
 .ox-tr:hover .ox-rowactions { opacity: 1; transform: none; }
 
 /* ── Tabla ────────────────────────────────────────────────────────────────── */
-.ox-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ox-fs-12); }
+/* line-height: normal es el interlineado con el que se diseñó la tabla: sin doctype,
+   Chromium no se la dejaba heredar al body. Con el doctype la heredaba y cada fila
+   crecía 3px (Atlas, dic 2026). */
+.ox-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ox-fs-12); line-height: normal; }
 .ox-table th {
   position: sticky;
   top: 0;
