@@ -8,7 +8,7 @@
 
    Viven en el directorio del proyecto (`data/`), no en AppData: así se ven, no
    dependen de dónde quedó instalada la app, y no te los virtualiza nadie.
-   `ONYX_DATA` lo puede mover.
+   `TESSERA_DATA` lo puede mover.
 
    ── Por qué este archivo es más largo de lo que parece que debería ──────────
    Escribir JSON "bien" tiene tres trampas que solo aparecen con uso real, y
