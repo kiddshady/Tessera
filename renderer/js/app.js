@@ -583,7 +583,11 @@ async function deleteAccount(id) {
 
 async function restoreAccount(acc, index) {
   const ok = await attempt(async () => {
-    const saved = await api.accounts.save({ ...acc, secret: acc.secret || undefined });
+    /* Id nuevo, sacado de lo que hay en disco: si en estos segundos se agregó
+       una cuenta, pudo heredar el id de la borrada, y restaurarla con ese id la
+       pisaría. El lugar en la lista no depende del id sino de `order`. */
+    const id = await api.accounts.nextId();
+    const saved = await api.accounts.save({ ...acc, id, secret: acc.secret || undefined });
     S.accounts = S.accounts.filter((a) => a.id !== saved.id);
     S.accounts.splice(Math.min(index, S.accounts.length), 0, saved);
     sortAccounts();
