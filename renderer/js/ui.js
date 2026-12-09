@@ -192,11 +192,12 @@ export async function attempt(fn, { errorTitle = 'No se pudo completar' } = {}) 
   }
 }
 
-/** Copia al portapapeles y lo confirma — copiar en silencio no se siente. */
-export async function copy(text, { label = 'Copiado' } = {}) {
+/** Copia al portapapeles y lo confirma — copiar en silencio no se siente.
+ *  `preview` reemplaza el valor mostrado en el toast (p. ej. si el código está oculto). */
+export async function copy(text, { label = 'Copiado', preview } = {}) {
   try {
     await navigator.clipboard.writeText(String(text));
-    Toast.show({ title: label, text: String(text), icon: 'copy' });
+    Toast.show({ title: label, text: preview ?? String(text), icon: 'copy' });
     return true;
   } catch (err) {
     Toast.error('No se pudo copiar', err.message);

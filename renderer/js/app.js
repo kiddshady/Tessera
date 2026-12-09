@@ -234,7 +234,11 @@ async function copyCode(id) {
   if (msLeft(now, acc.period) < 3000) {
     try { code = (await totp(acc.secret, { digits: acc.digits, period: acc.period, algorithm: acc.algorithm, now: now + acc.period * 1000 })).code; } catch { /* se copia el vigente */ }
   }
-  await copy(code, { label: `Código de ${acc.issuer || acc.account}` });
+  await copy(code, {
+    label: `Código de ${acc.issuer || acc.account}`,
+    // Con «Ocultar los códigos» prendido, el toast no puede delatar el valor en pantalla.
+    preview: S.settings.ocultar ? 'Copiado al portapapeles' : undefined,
+  });
 }
 
 /* ══ Agregar ═════════════════════════════════════════════════════════════════ */
