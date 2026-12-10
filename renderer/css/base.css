@@ -97,17 +97,31 @@ p, code, pre,
 
 /* ── Focus ring propio ───────────────────────────────────────────────────────
    Solo con teclado (:focus-visible), nunca el outline azul del sistema.
-   Doble anillo: uno del color del fondo que despega, otro de luz.
-   La transición de box-shadow vive en el estado base (con :where() para no
-   pisar transiciones de componentes) para que el anillo salga con la misma
-   curva con la que entra. */
+   Un anillo de luz de 1,5px, despegado 2px del control: llega 3,5px afuera.
+
+   Es un OUTLINE y no una sombra. Hecho con box-shadow, la sombra propia de
+   un control (el filete del secundario, la del primario, el select, el
+   switch, el check) le ganaba —misma especificidad, hoja posterior— y ese
+   control no mostraba nunca el anillo con Tab (Quire, oct 2026; la familia,
+   dic 2026). El outline es otra propiedad: ninguna sombra lo pisa, y la del
+   control sigue debajo. El espacio entre los dos es transparente: se ve la
+   superficie de atrás.
+
+   Lo enfocable lo lleva puesto en transparente desde antes, y el foco solo
+   le cambia el color: así entra y sale con transición (de `none` a un
+   outline no hay nada que animar). Con :where, sin especificidad: un
+   control que declara su propia transición suma outline-color (--tr-color
+   ya lo lleva), y uno que dibuja su propio anillo (el segmentado, la
+   listitem, el wincontrol, la fila de tabla) gana con su regla. */
 :where(a[href], button, input, textarea, select, [tabindex]:not([tabindex='-1'])) {
-  transition: box-shadow var(--ox-t-1) var(--ox-ease-soft);
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--ox-t-1) var(--ox-ease-soft);
 }
 :focus { outline: none; }
 :focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ox-bg), 0 0 0 3.5px var(--ox-ring);
+  outline: 1.5px solid var(--ox-ring);
+  outline-offset: 2px;
   border-radius: var(--ox-r-sm);
 }
 

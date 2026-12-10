@@ -136,7 +136,7 @@
   border-radius: var(--ox-r-xs);
   transition: box-shadow var(--ox-t-1) var(--ox-ease-soft);
 }
-.ts-version:focus-visible { box-shadow: none; }
+.ts-version:focus-visible { outline-color: transparent; box-shadow: none; }
 .ts-version:focus-visible::before { box-shadow: 0 0 0 2px var(--ox-s1), 0 0 0 3.5px var(--ox-ring); }
 .ts-version:hover { color: var(--ox-text); }
 .ts-version.is-pending .ox-statusbar__value { color: var(--ox-text); }

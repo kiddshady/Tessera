@@ -363,7 +363,7 @@
   font-size: var(--ox-fs-12);
   font-weight: var(--ox-w-medium);
   cursor: default;
-  transition: color var(--ox-t-2) var(--ox-ease-soft), box-shadow var(--ox-t-1) var(--ox-ease-soft);
+  transition: color var(--ox-t-2) var(--ox-ease-soft), box-shadow var(--ox-t-1) var(--ox-ease-soft), outline-color var(--ox-t-1) var(--ox-ease-soft);
 }
 .ox-tab:hover { color: var(--ox-text-2); }
 .ox-tab.is-active { color: var(--ox-text); }
