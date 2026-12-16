@@ -4,7 +4,7 @@
   "version": "0.2.16",
   "description": "Autenticador TOTP de escritorio: los códigos de doble factor, leídos del QR en pantalla, con las claves cifradas en tu disco.",
   "main": "main.cjs",
-  "author": "Kidd Shady · Umbrovex Systems <umbrovex@proton.me>",
+  "author": "Kidd Shady · Umbrovex Systems <umbrovexsystems@gmail.com>",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
