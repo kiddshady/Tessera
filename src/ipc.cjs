@@ -50,6 +50,7 @@ function register({ getWin = () => null } = {}) {
     dataDir: store.ROOT,
     electron: process.versions.electron,
     vault: vault.available(),
+    packaged: app.isPackaged,
   }));
 
   /* ── Cuentas: la bóveda cifra y descifra; el renderer ve la clave en claro ── */

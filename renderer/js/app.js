@@ -51,6 +51,8 @@ const sortAccounts = () => S.accounts.sort((a, b) => (a.order ?? 0) - (b.order ?
 async function loadAll() {
   const [info, settings, accounts] = await Promise.all([api.info(), api.settings.get(), api.accounts.list()]);
   S.info = info;
+  // «Piezas» es la vitrina del framework: sirve para desarrollar, no para usar Tessera.
+  if (info.packaged) document.getElementById('nav-dev')?.remove();
   S.settings = settings;
   S.accounts = accounts;
   sortAccounts();
@@ -273,12 +275,24 @@ async function intake(readFn, { emptyTitle, emptyText }) {
   await confirmAccount(parsed);
 }
 
-const accountKey = (a) => `${a.issuer}|${a.account}|${a.secret}`;
+/* Dos cuentas son la misma si dan los mismos códigos. El nombre no cuenta: con él,
+   una cuenta renombrada entraba otra vez al importar un respaldo viejo. */
+const accountKey = (a) => [String(a.secret || '').toUpperCase().replace(/[\s\-=]/g, ''), a.algorithm, a.digits, a.period].join('|');
+
+/** Las que todavía no están, sin repetir tampoco las que vienen dos veces. */
+function onlyFresh(accounts) {
+  const have = new Set(S.accounts.filter((a) => a.secret).map(accountKey));
+  return accounts.filter((a) => {
+    const k = accountKey(a);
+    if (have.has(k)) return false;
+    have.add(k);
+    return true;
+  });
+}
 
 /** El QR de "Transferir cuentas" de Google Authenticator: varias cuentas de una. */
 async function confirmMigration({ accounts, skipped, batch }) {
-  const have = new Set(S.accounts.map(accountKey));
-  const fresh = accounts.filter((a) => !have.has(accountKey(a)));
+  const fresh = onlyFresh(accounts);
   const dup = accounts.length - fresh.length;
   const lote = batch.size > 1 ? `Lote ${batch.index + 1} de ${batch.size}` : '';
 
@@ -602,21 +616,34 @@ async function restoreAccount(acc, index) {
 
 async function exportBackup() {
   if (!S.accounts.length) { Toast.show({ title: 'No hay nada que respaldar', icon: 'info' }); return; }
+  // Una cuenta que no se pudo descifrar no tiene clave que respaldar: se dice cuál.
+  const listas = S.accounts.filter((a) => a.secret);
+  const faltan = S.accounts.filter((a) => !a.secret).map((a) => a.issuer || a.account || 'una sin nombre');
+  if (!listas.length) { Toast.error('No hay claves que respaldar', 'Ninguna cuenta se pudo descifrar en esta PC.'); return; }
   const ok = await Modal.confirm({
     title: 'Exportar las claves en texto plano',
-    sub: 'El archivo va sin cifrar: quien lo tenga puede generar tus códigos. Guardalo en un lugar que solo vos abras, y borralo cuando ya no haga falta.',
+    sub: (faltan.length ? `Sin clave legible, no ${faltan.length === 1 ? 'entra' : 'entran'}: ${faltan.join(', ')}. ` : '')
+      + 'El archivo va sin cifrar: quien lo tenga puede generar tus códigos. Guardalo en un lugar que solo vos abras, y borralo cuando ya no haga falta.',
     confirmLabel: 'Exportar igual',
   });
   if (!ok) return;
   const lines = [
     '# Respaldo de Tessera — una cuenta por línea, formato otpauth://',
-    `# ${fmtDate(Date.now())} · ${plural(S.accounts.length, 'cuenta', 'cuentas')}`,
+    `# ${fmtDate(Date.now())} · ${plural(listas.length, 'cuenta', 'cuentas')}`,
+    ...faltan.map((n) => `# FALTA (sin clave legible): ${n.replace(/\s+/g, ' ')}`),
     '',
-    ...S.accounts.filter((a) => a.secret).map(buildOtpauth),
+    ...listas.map(buildOtpauth),
     '',
   ];
   const file = await attempt(() => api.backup.export(lines.join('\n'), `tessera-respaldo-${new Date().toISOString().slice(0, 10)}.txt`), { errorTitle: 'No se pudo exportar' });
-  if (file) Toast.show({ title: 'Respaldo guardado', text: file, icon: 'upload' });
+  if (!file) return;
+  if (faltan.length) {
+    Toast.show({
+      title: `Respaldo incompleto: ${listas.length} de ${S.accounts.length}`,
+      text: `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${faltan.join(', ')}.`,
+      tone: 'error', duration: 0,
+    });
+  } else Toast.show({ title: 'Respaldo guardado', text: file, icon: 'upload' });
 }
 
 async function importBackup() {
@@ -625,8 +652,7 @@ async function importBackup() {
   const { accounts, errors } = parseBackup(text);
   if (!accounts.length) { Toast.error('El archivo no tiene cuentas', errors[0] || 'Ninguna línea con otpauth://'); return; }
 
-  const have = new Set(S.accounts.map(accountKey));
-  const fresh = accounts.filter((a) => !have.has(accountKey(a)));
+  const fresh = onlyFresh(accounts);
   let n = 0;
   await attempt(async () => {
     for (const a of fresh) {
@@ -725,6 +751,8 @@ function viewAjustes() {
     const value = !S.settings[key];
     b.classList.toggle('is-on', value);
     S.settings = await attempt(() => api.settings.save({ [key]: value })) || S.settings;
+    // Si no se guardó, el switch vuelve a lo que de verdad quedó.
+    b.classList.toggle('is-on', !!S.settings[key]);
   }));
 }
 

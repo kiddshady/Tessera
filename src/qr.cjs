@@ -22,7 +22,12 @@ const jsQR = require('jsqr');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** NativeImage → texto del primer QR que encuentre, o null. */
+/* Lo que sirve acá: el alta de una cuenta o la transferencia de Google. */
+const ES_CUENTA = /^otpauth(-migration)?:/i;
+const MAX_QR = 6;
+
+/** NativeImage → texto del QR de una cuenta. Si solo hay otros QR, el primero de
+ *  ellos (así se puede decir que ese no sirve); sin ninguno, null. */
 function decodeImage(img) {
   if (!img || img.isEmpty()) return null;
   const { width, height } = img.getSize();
@@ -36,11 +41,32 @@ function decodeImage(img) {
     rgba[i + 2] = bgra[i];
     rgba[i + 3] = 255;
   }
-  const found = jsQR(rgba, width, height, { inversionAttempts: 'attemptBoth' });
-  return found?.data || null;
+  // jsQR devuelve uno por pasada: el que no sirve se tapa y se vuelve a buscar.
+  let otro = null;
+  for (let i = 0; i < MAX_QR; i++) {
+    const found = jsQR(rgba, width, height, { inversionAttempts: 'attemptBoth' });
+    if (!found) break;
+    if (ES_CUENTA.test(found.data)) return found.data;
+    otro ||= found.data || null;
+    tapar(rgba, width, height, found.location);
+  }
+  return otro;
 }
 
-/** Captura cada pantalla a su resolución real y devuelve el primer QR. */
+/** Pinta de blanco el rectángulo de un QR ya leído. */
+function tapar(rgba, width, height, loc) {
+  const puntas = [loc.topLeftCorner, loc.topRightCorner, loc.bottomLeftCorner, loc.bottomRightCorner];
+  const xs = puntas.map((p) => p.x);
+  const ys = puntas.map((p) => p.y);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+  const x1 = Math.min(width, Math.ceil(Math.max(...xs)) + 1);
+  const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+  const y1 = Math.min(height, Math.ceil(Math.max(...ys)) + 1);
+  for (let y = y0; y < y1; y++) rgba.fill(255, (y * width + x0) * 4, (y * width + x1) * 4);
+}
+
+/** Captura cada pantalla a su resolución real y devuelve el QR de una cuenta, esté
+ *  en el monitor que esté. */
 async function fromScreen(win) {
   const visible = !!win && !win.isDestroyed() && win.isVisible();
   if (visible) win.hide();
@@ -53,11 +79,13 @@ async function fromScreen(win) {
       height: Math.max(m.height, Math.round(d.size.height * d.scaleFactor)),
     }), { width: 0, height: 0 });
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+    let otro = null;
     for (const s of sources) {
       const data = decodeImage(s.thumbnail);
-      if (data) return data;
+      if (data && ES_CUENTA.test(data)) return data;
+      otro ||= data;
     }
-    return null;
+    return otro;
   } finally {
     if (visible && win && !win.isDestroyed()) win.show();
   }
@@ -85,7 +113,7 @@ async function fromClipboard() {
     if (data) return data;
   }
   const text = ((await clipboard.readText()) || '').trim();
-  return /^otpauth(-migration)?:/i.test(text) ? text : null;
+  return ES_CUENTA.test(text) ? text : null;
 }
 
 module.exports = { decodeImage, fromScreen, fromFile, fromClipboard };

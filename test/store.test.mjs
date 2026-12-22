@@ -107,6 +107,16 @@ ok('se pueden releer', (await col.get('n-0002'))?.name === 'dos');
 ok('el id siguiente sigue la cuenta', (await col.nextId('n')) === 'n-0004');
 await col.remove('n-0002');
 ok('borrar saca de la lista', (await col.list()).length === 2);
+
+// Un borrado que falla lo dice: una carpeta en lugar del archivo no se puede borrar.
+fs.mkdirSync(path.join(col.dir, 'n-0050.json'));
+let fallo = false;
+try { await col.remove('n-0050'); } catch { fallo = true; }
+ok('un borrado que falla sube el error', fallo);
+fs.rmdirSync(path.join(col.dir, 'n-0050.json'));
+let faltaba = true;
+try { await col.remove('n-0051'); } catch { faltaba = false; }
+ok('borrar lo que ya no está no es un error', faltaba);
 // Un ítem corrupto en la colección se aparta y se informa por onCorrupt.
 fs.writeFileSync(path.join(col.dir, 'n-0099.json'), '{ roto');
 const apartados = [];

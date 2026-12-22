@@ -313,9 +313,10 @@ app.whenReady().then(async () => {
 
   console.log('\n9-bis. Migración de Google Authenticator');
   /* El mismo payload escrito a mano que en totp.test.mjs, con otra cuenta:
-     secret "Hello!"+DEADBEEF, name "Migrada:fran", issuer "Migrada", SHA1, 6, TOTP. */
+     secret "Hello!"+DEADBEEE, name "Migrada:fran", issuer "Migrada", SHA1, 6, TOTP.
+     Con DEADBEEF es la clave de PAMI: otro nombre, pero la misma cuenta. */
   const strHex = (t) => [...Buffer.from(t, 'utf8')].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const params = '0a0a48656c6c6f21deadbeef' + '120c' + strHex('Migrada:fran') + '1a07' + strHex('Migrada') + '200128013002';
+  const params = '0a0a48656c6c6f21deadbeee' + '120c' + strHex('Migrada:fran') + '1a07' + strHex('Migrada') + '200128013002';
   const payload = Buffer.from('0a' + (params.length / 2).toString(16).padStart(2, '0') + params + '10011801200028ff01', 'hex');
   const migUri = `otpauth-migration://offline?data=${encodeURIComponent(payload.toString('base64'))}`;
   await clipboard.writeText(migUri);
@@ -328,7 +329,7 @@ app.whenReady().then(async () => {
   await click('.ox-modal__foot .ox-btn--primary');
   await sleep(900);
   ok('ahora hay tres cuentas', (await count('.ts-acc')) === 3 && files().length === 3);
-  ok('la migrada muestra el mismo código que PAMI (misma clave)', (await js(`[...document.querySelectorAll('.ts-acc .ts-code')].map(e => e.textContent.replace(/\\s/g, ''))`)).filter((c, i, arr) => arr.indexOf(c) !== i).length === 1);
+  ok('la clave migrada llega entera', await js(`window.onyx.accounts.list().then((l) => l.find((a) => a.issuer === 'Migrada')?.secret)`) === 'JBSWY3DPEHPK3PXO');
   // Escanearlo de nuevo no duplica.
   await click('[data-menu="add"]');
   await sleep(400);
@@ -336,6 +337,14 @@ app.whenReady().then(async () => {
   await sleep(700);
   ok('repetido: avisa que ya estaba y no abre modal', !(await js(`!!document.querySelector('.ox-modal')`)) && await js(`[...document.querySelectorAll('.ox-toast__title')].some(t => /Nada nuevo/.test(t.textContent))`));
   ok('y siguen siendo tres', (await count('.ts-acc')) === 3 && files().length === 3);
+  // La clave de una que ya está, con otro nombre: es la misma cuenta y no se repite.
+  const otra = Buffer.from(payload); otra[otra.indexOf(0xee)] = 0xef;
+  await clipboard.writeText(`otpauth-migration://offline?data=${encodeURIComponent(otra.toString('base64'))}`);
+  await click('[data-menu="add"]');
+  await sleep(400);
+  await js(`[...document.querySelectorAll('.ox-menu *')].find(e => e.textContent.trim() === 'Del portapapeles' && e.childElementCount <= 2)?.click(); true`);
+  await sleep(700);
+  ok('una cuenta que ya está con otro nombre no se duplica', !(await js(`!!document.querySelector('.ox-modal')`)) && files().length === 3);
 
   /* ── 9-ter. Ningún anillo de foco se corta ─────────────────────────────────
      El anillo de base.css sale 3.5px por fuera del elemento. Si el elemento se

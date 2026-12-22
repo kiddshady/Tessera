@@ -118,7 +118,13 @@ p, code, pre,
   outline-offset: 2px;
   transition: outline-color var(--ox-t-1) var(--ox-ease-soft);
 }
-:focus { outline: none; }
+/* Con el mouse no hay anillo, pero sigue siendo el mismo outline en transparente.
+   Con `outline: none` el color volvía a currentcolor, y al soltar el foco el
+   contorno destellaba mientras la transición lo llevaba a transparente. */
+:focus:where(:not(:focus-visible)) {
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+}
 :focus-visible {
   outline: 1.5px solid var(--ox-ring);
   outline-offset: 2px;

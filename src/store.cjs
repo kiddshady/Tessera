@@ -154,6 +154,25 @@ async function renameWithRetry(tmp, file, intentos = 5) {
   }
 }
 
+/** Borra un archivo. Que ya no esté cuenta como borrado; si Windows lo tiene
+ *  tomado un instante se reintenta. Lo demás sube: tragarse el error hacía que la
+ *  app dijera «borrado» y el ítem volviera al reiniciar. Va en la cola del archivo,
+ *  así un guardado que venía de antes no lo revive. */
+function removeFile(file) {
+  return enqueue(file, async () => {
+    for (let i = 0; ; i++) {
+      try {
+        await fsp.unlink(file);
+        return;
+      } catch (err) {
+        if (err.code === 'ENOENT') return;
+        if (i >= 4 || !TRANSIENT.has(err.code)) throw err;
+        await new Promise((r) => setTimeout(r, 30 * 2 ** i));   // 30, 60, 120, 240 ms
+      }
+    }
+  });
+}
+
 /* ── Identificadores ─────────────────────────────────────────────────────────
    Un id viaja desde el renderer y termina siendo un nombre de archivo. Sin
    esta validación, un id con "../" escribe donde quiera. No la saques. */
@@ -229,7 +248,7 @@ function doc(name, fallback = null) {
     file,
     read: () => readJSON(file, fallback),
     write: (data) => writeJSON(file, data),
-    remove: () => fsp.unlink(file).catch(() => {}),
+    remove: () => removeFile(file),
   };
 }
 
@@ -268,7 +287,7 @@ function collection(name) {
       return item;
     },
 
-    remove: (id) => fsp.unlink(fileOf(id)).catch(() => {}),
+    remove: async (id) => removeFile(fileOf(id)),
 
     /** Id incremental legible (n-0001), derivado de lo que ya hay en disco. */
     async nextId(prefix = 'n') {
