@@ -369,6 +369,12 @@ function segHTML(id, options, value) {
 /** Modal de confirmación: qué se va a guardar, con el código vigente al lado
     para cotejar contra el sitio antes de decir que sí. */
 async function confirmAccount(parsed) {
+  // El mismo QR leído dos veces no suma otra fila con los mismos códigos.
+  const ya = S.accounts.find((a) => a.secret && accountKey(a) === accountKey(parsed));
+  if (ya) {
+    Toast.show({ title: 'Esa cuenta ya está', text: `Es «${ya.issuer || ya.account || 'una sin nombre'}», con la misma clave.`, icon: 'info', duration: 8000 });
+    return null;
+  }
   const body = document.createElement('div');
   body.className = 'ox-col';
   body.style.gap = '16px';

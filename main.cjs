@@ -36,6 +36,7 @@ const path = require('path');
 const ipc = require('./src/ipc.cjs');
 const store = require('./src/store.cjs');
 const actualizador = require('./src/actualizador.cjs');
+const { mantenerViva } = require('./src/recuperar.cjs');
 
 /* Color base de arranque. Tiene que coincidir con --ox-bg de tokens.css.
    Como --ox-bg es oklch y Electron solo entiende hex, el renderer se lo vuelve
@@ -170,6 +171,7 @@ function createWindow(state) {
     },
   });
 
+  mantenerViva(win);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   win.once('ready-to-show', () => {

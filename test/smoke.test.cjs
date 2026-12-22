@@ -309,6 +309,13 @@ app.whenReady().then(async () => {
   await click('.ox-modal__foot .ox-btn--primary');
   await sleep(900);
   ok('ahora hay dos cuentas', (await count('.ts-acc')) === 2 && files().length === 2);
+  // El mismo QR otra vez: avisa y no suma otra fila.
+  await click('[data-menu="add"]');
+  await sleep(400);
+  await js(`[...document.querySelectorAll('.ox-menu *')].find(e => e.textContent.trim() === 'Del portapapeles' && e.childElementCount <= 2)?.click(); true`);
+  await sleep(800);
+  ok('el mismo QR dos veces avisa y no duplica', !(await js(`!!document.querySelector('.ox-modal')`)) && files().length === 2
+    && /Esa cuenta ya está/.test(await js(`document.body.textContent`)));
   ok('la nueva muestra un código de 8', (await js(`document.querySelectorAll('.ts-acc .ts-code')[1].textContent`)).replace(/\s/g, '').length === 8);
 
   console.log('\n9-bis. Migración de Google Authenticator');
@@ -544,6 +551,13 @@ app.whenReady().then(async () => {
 
   console.log('\n10. Sin errores en la consola del renderer');
   ok('ninguno', errores.length === 0, errores.join(' | '));
+
+  console.log('\n11. Si la interfaz se cae, vuelve sola');
+  require(path.join(ROOT, 'src', 'recuperar.cjs')).mantenerViva(win);
+  const filas = await count('.ts-acc');
+  win.webContents.forcefullyCrashRenderer();
+  await sleep(3500);
+  ok('con todas sus cuentas', filas > 0 && (await count('.ts-acc')) === filas, String(filas));
 
   // Foto final para la persona que lee esto: la ventana en pantalla, con las
   // dos cuentas. Off-screen capturePage devuelve un frame viejo, por eso se
