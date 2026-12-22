@@ -166,16 +166,22 @@ const Toast = (() => {
     }
 
     if (duration) {
+      // Lo que queda se lleva a mano, descontando lo que corrió. Antes se leía de
+      // la escala de la barra y daba al revés: tocado apenas aparecía, se
+      // cerraba enseguida; tocado al final, se quedaba casi toda la duración.
+      let left = duration;
+      let since = performance.now();
       let timer = setTimeout(close, duration);
       const life = el.querySelector('.ox-toast__life');
       // Hover pausa la cuenta: si te acercás a leerlo, no se te escapa.
       el.addEventListener('pointerenter', () => {
         clearTimeout(timer);
+        left -= performance.now() - since;
         if (life) life.style.animationPlayState = 'paused';
       });
       el.addEventListener('pointerleave', () => {
         if (life) life.style.animationPlayState = 'running';
-        const left = life ? duration * (1 - (parseFloat(getComputedStyle(life).transform.split(',')[0].replace('matrix(', '')) || 0)) : 1200;
+        since = performance.now();
         timer = setTimeout(close, Math.max(900, left));
       });
     }

@@ -996,6 +996,18 @@ function syncWindowColor() {
 
 /* ══ Arranque ════════════════════════════════════════════════════════════════ */
 
+/* También cuando el arranque FALLA: el splash es opaco y tapaba el error, así
+   que la app parecía colgada en su marca. */
+function retirarSplash() {
+  raf2(() => {
+    const splash = document.getElementById('boot-splash');
+    if (!splash) return;
+    splash.style.opacity = '0';
+    splash.addEventListener('transitionend', () => splash.remove(), { once: true });
+    setTimeout(() => splash.remove(), 600);
+  });
+}
+
 async function boot() {
   Icons.mount(document);
   Tooltip.init();
@@ -1009,6 +1021,7 @@ async function boot() {
   } catch (err) {
     paint(empty({ icon: 'alert', title: 'No se pudo iniciar', text: err.message }));
     console.error(err);
+    retirarSplash();
     return;
   }
 
@@ -1016,14 +1029,7 @@ async function boot() {
   wireUpdates();
   Router.go('codigos');
   startTicking();
-
-  raf2(() => {
-    const splash = document.getElementById('boot-splash');
-    if (!splash) return;
-    splash.style.opacity = '0';
-    splash.addEventListener('transitionend', () => splash.remove(), { once: true });
-    setTimeout(() => splash.remove(), 600);
-  });
+  retirarSplash();
 }
 
 boot();

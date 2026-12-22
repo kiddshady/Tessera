@@ -517,6 +517,31 @@ app.whenReady().then(async () => {
   await click('[data-view="codigos"]');
   await sleep(500);
 
+  console.log('\n9b. Avisos y arranque fallido');
+  // Tocado apenas aparece, el aviso sigue su cuenta: antes se cerraba enseguida.
+  await js(`(async () => {
+    const { Toast } = await import('./js/overlays.js');
+    const el = Toast.show({ title: 'prueba de la cuenta', duration: 3000 }).el;
+    window.__aviso = el;
+    setTimeout(() => el.dispatchEvent(new PointerEvent('pointerenter')), 100);
+    setTimeout(() => el.dispatchEvent(new PointerEvent('pointerleave')), 300);
+    return true;
+  })()`);
+  await sleep(2000);
+  ok('sacar el mouse al principio no lo cierra antes de tiempo', await js('window.__aviso.isConnected'));
+  await sleep(1900);
+  ok('…y se cierra cuando le toca', !(await js('window.__aviso.isConnected')));
+  // Una ventana sin puente no puede cargar los datos: el error tiene que verse.
+  {
+    const rota = new BrowserWindow({ x: -20000, y: -20000, width: W, height: H, frame: false, show: false, paintWhenInitiallyHidden: true });
+    await rota.loadFile(path.join(ROOT, 'renderer', 'index.html'));
+    rota.showInactive();
+    await sleep(2000);
+    const ve = await rota.webContents.executeJavaScript(`({ splash: !!document.getElementById('boot-splash'), dice: document.getElementById('view')?.textContent ?? '' })`);
+    ok('si el arranque falla, el error se ve y el splash se va', !ve.splash && /No se pudo iniciar/.test(ve.dice), JSON.stringify(ve).slice(0, 200));
+    rota.destroy();
+  }
+
   console.log('\n10. Sin errores en la consola del renderer');
   ok('ninguno', errores.length === 0, errores.join(' | '));
 
